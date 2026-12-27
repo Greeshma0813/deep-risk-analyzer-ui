@@ -72,6 +72,8 @@ th { color: #596176; }
 .status.failed { color: #b02a37; }
 .status.running { color: #0d6efd; }
 .status.pending { color: #596176; }
+.status.not-applicable { color: #667085; }
+.stage-dot.not-applicable { background: #98a2b3; }
 .pipeline-start form { display: grid; gap: 8px; }
 .pipeline-start input { border: 1px solid #cbd1de; border-radius: 8px; padding: 10px; }
 .source-toggle { display: flex; gap: 8px; margin-bottom: 14px; }
@@ -82,6 +84,9 @@ th { color: #596176; }
 .stage-log pre { max-height: 360px; overflow: auto; background: #171923; color: #e9edf7; border-radius: 8px; padding: 14px; white-space: pre-wrap; }
 .pipeline-home-toolbar, .detail-heading { display: flex; justify-content: space-between; align-items: center; gap: 16px; margin-bottom: 16px; }
 .pipeline-home-toolbar h2 { margin: 0; }
+.pipeline-home-actions { display: flex; gap: 8px; align-items: center; }
+.pipeline-home-actions button { margin: 0; }
+.pipeline-home-actions .refresh-button { width: 38px; height: 38px; padding: 0; border-radius: 50%; background: #eef3f8; color: #3979bd; font-size: 24px; line-height: 1; }
 .pipeline-table-panel { overflow-x: auto; }
 .pipeline-table { width: 100%; }
 .pipeline-table th { font-weight: 800; }
@@ -137,6 +142,38 @@ th { color: #596176; }
 .pipeline-filters input, .pipeline-filters select { border: 1px solid #cbd1de; border-radius: 8px; padding: 10px; background: white; }
 .pipeline-category-list { display: grid; gap: 8px; }
 .pipeline-category-list a { display: grid; grid-template-columns: 1fr auto; border: 1px solid #dfe3eb; border-radius: 8px; padding: 12px; color: #172033; }
+.severity-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+.severity-card { border: 1px solid #dfe3eb; border-left-width: 5px; border-radius: 8px; padding: 14px; }
+.severity-card div { display:flex; justify-content:space-between; }
+.severity-card.critical { border-left-color: #b42318; }
+.severity-card.high { border-left-color: #ef6925; }
+.severity-card.medium { border-left-color: #e7a008; }
+.severity-card.low { border-left-color: #2e90fa; }
+.risk-overview-heading { display: flex; justify-content: space-between; align-items: center; position: relative; }
+.risk-overview-heading h3 { margin: 0; }
+.section-info-actions { display: flex; gap: 8px; }
+.info-wrap { position: relative; display: inline-flex; }
+.info-button { width: 28px; height: 28px; margin: 0; padding: 0; border-radius: 50%; background: #eef3f8; color: #3979bd; font-family: Georgia, serif; font-weight: 700; }
+.info-popover { position: absolute; right: 0; top: 34px; z-index: 30; width: min(380px, calc(100vw - 40px)); max-height: 420px; overflow: auto; background: white; color: #172033; border: 1px solid #d5dae5; border-radius: 10px; box-shadow: 0 12px 30px rgba(23,32,51,.18); padding: 14px; font-family: Inter, ui-sans-serif, system-ui, sans-serif; font-weight: 400; }
+.info-popover ul { margin: 8px 0 0; padding-left: 18px; }
+.info-popover p { line-height: 1.45; }
+.risk-visuals { display: grid; grid-template-columns: 220px 1fr 1fr; gap: 24px; align-items: center; margin-top: 18px; }
+.risk-donut { position: relative; width: 180px; height: 180px; }
+.risk-donut svg { width: 180px; height: 180px; transform: rotate(-90deg); }
+.risk-donut circle { fill: none; stroke-width: 12; }
+.risk-track { stroke: #edf0f5; }
+.risk-progress { stroke: #f04438; stroke-linecap: round; }
+.risk-donut > div { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; }
+.risk-donut strong { font-size: 30px; }
+.risk-donut span { color: #596176; font-size: 12px; }
+.severity-distribution h4, .weight-chart h4 { margin: 0 0 12px; }
+.severity-bar-row { display: grid; grid-template-columns: 72px 1fr 24px; gap: 8px; align-items: center; font-size: 12px; margin: 8px 0; }
+.severity-bar-track { height: 9px; background: #edf0f5; border-radius: 6px; overflow: hidden; }
+.severity-bar { display:block; height:100%; }
+.severity-bar.critical { background:#b42318; } .severity-bar.high { background:#ef6925; }
+.severity-bar.medium { background:#e7a008; } .severity-bar.low { background:#2e90fa; }
+.weight-row { display:grid; grid-template-columns: 90px 1fr 38px; gap:8px; align-items:center; font-size:12px; margin:7px 0; }
+.weight-row i { height:8px; max-width:100%; background:#7f56d9; border-radius:5px; }
 @media (max-width: 620px) {
   main { padding: 28px 16px 48px; }
   .summary { grid-template-columns: 1fr 1fr; }

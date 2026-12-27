@@ -10,10 +10,29 @@ function jobId(pipelineId, stageName) {
 }
 
 function pipelineIdFromHash() {
+  if (window.location.hash.startsWith('#/projects/') || window.location.hash.startsWith('#/pipelines/')) {
+    if (window.location.hash.startsWith('#/projects/')) return null
+  }
   const match = window.location.hash.match(/^#\/pipelines\/([^/]+)\/jobs\/(.+)$/)
   if (match) return null
   const pipelineMatch = window.location.hash.match(/^#\/pipelines\/([^/]+)$/)
   return pipelineMatch ? decodeURIComponent(pipelineMatch[1]) : ''
+}
+
+function projectIdFromHash() {
+  const match = window.location.hash.match(/^#\/projects\/(.+)$/)
+  return match ? decodeURIComponent(match[1]) : ''
+}
+
+function InfoButton({ label, children }) {
+  const [open, setOpen] = useState(false)
+  return (
+    <span className="info-wrap">
+      <button type="button" className="info-button" aria-label={`About ${label}`} aria-expanded={open}
+        onClick={() => setOpen((value) => !value)}>i</button>
+      {open && <span className="info-popover" role="dialog" aria-label={`${label} information`}>{children}</span>}
+    </span>
+  )
 }
 
 function jobRouteFromHash() {
@@ -28,14 +47,15 @@ function pipelineIdFromHashLegacy() {
 }
 
 export default function PipelineView() {
-  const [route, setRoute] = useState(() => ({ pipelineId: pipelineIdFromHash(), job: jobRouteFromHash() }))
+  const [route, setRoute] = useState(() => ({ pipelineId: pipelineIdFromHash(), job: jobRouteFromHash(), projectId: projectIdFromHash() }))
 
   useEffect(() => {
-    const update = () => setRoute({ pipelineId: pipelineIdFromHash(), job: jobRouteFromHash() })
+    const update = () => setRoute({ pipelineId: pipelineIdFromHash(), job: jobRouteFromHash(), projectId: projectIdFromHash() })
     window.addEventListener('hashchange', update)
     return () => window.removeEventListener('hashchange', update)
   }, [])
 
+  if (route.projectId) return <ProjectDetail pipelineId={route.projectId} />
   if (route.job) return <JobDetail pipelineId={route.job.pipelineId} stageName={route.job.stageName} />
   return route.pipelineId ? <PipelineDetail pipelineId={route.pipelineId} /> : <PipelineHome />
 }
@@ -68,7 +88,12 @@ function PipelineHome() {
     <section className="pipeline-home">
       <div className="pipeline-home-toolbar">
         <h2>Pipelines</h2>
-        <button type="button" onClick={() => setShowStart(true)}>Start pipeline</button>
+        <div className="pipeline-home-actions">
+          <button type="button" className="refresh-button" onClick={load} aria-label="Refresh pipelines" title="Refresh pipelines">
+            ↻
+          </button>
+          <button type="button" onClick={() => setShowStart(true)}>Start pipeline</button>
+        </div>
       </div>
       {error && <div className="alert" role="alert">{error}</div>}
       {showStart && <StartPipeline onClose={() => setShowStart(false)} onStarted={load} />}
@@ -91,6 +116,7 @@ function PipelineHome() {
         <table className="pipeline-table">
           <thead>
             <tr>
+              <th>Name</th>
               <th>PipelineId</th>
               <th>Status</th>
               <th>ScanDate</th>
@@ -102,6 +128,11 @@ function PipelineHome() {
               && `${pipeline.pipelineId} ${pipeline.branch}`.toLowerCase().includes(search.toLowerCase())
             ).map((pipeline) => (
               <tr key={pipeline.pipelineId}>
+                <td>
+                  <a href={`#/projects/${encodeURIComponent(pipeline.pipelineId)}`} target="_blank" rel="noreferrer">
+                    {pipeline.projectName || pipeline.source?.split('/').pop()?.replace(/\.git$/, '') || pipeline.branch || 'Unnamed project'}
+                  </a>
+                </td>
                 <td>
                   <a href={`#/pipelines/${encodeURIComponent(pipeline.pipelineId)}`} target="_blank" rel="noreferrer">
                     {pipeline.pipelineId}
@@ -115,7 +146,7 @@ function PipelineHome() {
               (statusFilter === 'ALL' || pipeline.status === statusFilter)
               && `${pipeline.pipelineId} ${pipeline.branch}`.toLowerCase().includes(search.toLowerCase())
             ).length && (
-              <tr><td colSpan="3" className="empty-table">No pipelines found.</td></tr>
+              <tr><td colSpan="4" className="empty-table">No pipelines found.</td></tr>
             )}
           </tbody>
         </table>
@@ -264,14 +295,14 @@ function PipelineDetail({ pipelineId }) {
                 <h3>{group.name}</h3>
                 {group.jobs.map((stage) => (
                   <article className="pipeline-job-card" key={stage.name}>
-                    <span className={`stage-dot ${stage.status.toLowerCase()}`} />
+                        <span className={`stage-dot ${stage.status.toLowerCase().replace('_', '-')}`} />
                     <div>
                       <a href={`#/pipelines/${encodeURIComponent(pipeline.pipelineId)}/jobs/${encodeURIComponent(stage.name)}`} target="_blank" rel="noreferrer">
                         {stage.jobId || jobId(pipeline.pipelineId, stage.name)}
                       </a>
                       <small>{stage.name}</small>
                     </div>
-                    <span className={`status ${stage.status.toLowerCase()}`}>{stage.status}</span>
+                    <span className={`status ${stage.status.toLowerCase().replace('_', '-')}`}>{stage.status.replace('_', ' ')}</span>
                   </article>
                 ))}
               </section>
@@ -288,7 +319,7 @@ function PipelineDetail({ pipelineId }) {
               {pipeline.stages.map((stage) => (
                 <tr key={stage.name}>
                   <td><a href={`#/pipelines/${encodeURIComponent(pipeline.pipelineId)}/jobs/${encodeURIComponent(stage.name)}`} target="_blank" rel="noreferrer">{stage.jobId || jobId(pipeline.pipelineId, stage.name)}</a></td>
-                  <td><span className={`status ${stage.status.toLowerCase()}`}>{stage.status}</span></td>
+                  <td><span className={`status ${stage.status.toLowerCase().replace('_', '-')}`}>{stage.status.replace('_', ' ')}</span></td>
                   <td>{formatDate(stage.startedAt)}</td>
                   <td>{formatDate(stage.finishedAt)}</td>
                 </tr>
@@ -319,6 +350,151 @@ function PipelineDetail({ pipelineId }) {
           {!pipeline.stages.some((job) => job.category === 'code-quality') && <p>No code-quality jobs.</p>}
         </section>
       )}
+    </section>
+  )
+}
+
+function ProjectDetail({ pipelineId }) {
+  const [pipeline, setPipeline] = useState(null)
+  const [findings, setFindings] = useState([])
+  const [severityFilter, setSeverityFilter] = useState('ALL')
+
+  useEffect(() => {
+    fetch(`/api/pipelines/${encodeURIComponent(pipelineId)}`)
+      .then((response) => response.ok ? response.json() : Promise.reject(new Error('Project unavailable')))
+      .then(setPipeline)
+      .catch(() => setPipeline(null))
+    fetch(`/api/pipelines/${encodeURIComponent(pipelineId)}/findings`)
+      .then((response) => response.ok ? response.json() : Promise.reject(new Error('Findings unavailable')))
+      .then((data) => setFindings(data.findings || []))
+      .catch(() => setFindings([]))
+  }, [pipelineId])
+
+  if (!pipeline) return <p className="muted">Loading project risk assessment…</p>
+
+  const severities = [
+    { name: 'CRITICAL', score: 1.0, remediation: 'Immediately isolate or remove the affected dependency; upgrade to a fixed version and validate.' },
+    { name: 'HIGH', score: 0.75, remediation: 'Prioritize remediation; upgrade or replace and run focused security tests.' },
+    { name: 'MEDIUM', score: 0.5, remediation: 'Plan remediation; verify affected APIs and add regression coverage.' },
+    { name: 'LOW', score: 0.25, remediation: 'Track/remediate opportunistically; upgrade or document accepted risk.' }
+  ]
+
+  const severityCounts = ['CRITICAL', 'HIGH', 'MEDIUM', 'LOW'].reduce((counts, severity) => {
+    counts[severity] = findings.filter((finding) => finding.severity?.toUpperCase() === severity).length
+    return counts
+  }, {})
+  const riskValues = findings.map((finding) => Number(finding.risk?.finalRisk)).filter(Number.isFinite)
+  const averageRisk = riskValues.length
+    ? riskValues.reduce((sum, value) => sum + value, 0) / riskValues.length
+    : 0
+  const riskPercent = Math.round(Math.max(0, Math.min(1, averageRisk)) * 100)
+  const circumference = 2 * Math.PI * 54
+  const riskOffset = circumference * (1 - riskPercent / 100)
+  const totalSeverities = Object.values(severityCounts).reduce((sum, count) => sum + count, 0)
+
+  return (
+    <section className="project-risk-page">
+      <div className="detail-heading">
+        <div><p className="eyebrow">Project</p><h2>{pipeline.projectName || pipeline.source || 'Unnamed project'}</h2></div>
+        <a href="#" className="back-link">All pipelines</a>
+      </div>
+      <section className="panel risk-overview-panel">
+        <div className="risk-overview-heading">
+          <h3>Risk analysis</h3>
+          <div className="section-info-actions">
+            <InfoButton label="Risk factors">
+              <strong>Risk factors</strong>
+              <ul>
+                <li>Advisory severity — 30%</li>
+                <li>Reachability confidence — 25%</li>
+                <li>Semantic constraint match — 15%</li>
+                <li>Dependency exposure — 10%</li>
+                <li>Source/runtime exposure — 10%</li>
+                <li>Fix availability — 10%</li>
+              </ul>
+            </InfoButton>
+            <InfoButton label="Severity profiles">
+              <strong>Severity profiles and remediation</strong>
+              {severities.map((severity) => <p key={severity.name}><b>{severity.name} ({severity.score}):</b> {severity.remediation}</p>)}
+            </InfoButton>
+            <InfoButton label="Missing evidence">
+              <strong>Missing evidence</strong>
+              <ul>
+                <li>Reachability/entry-point evidence</li>
+                <li>Semantic constraint evidence</li>
+                <li>Source/runtime exposure evidence</li>
+                <li>Validated fixed-version evidence</li>
+              </ul>
+            </InfoButton>
+          </div>
+        </div>
+        <div className="risk-visuals">
+          <div className="risk-donut">
+            <svg viewBox="0 0 130 130" role="img" aria-label={`Average risk ${riskPercent} percent`}>
+              <circle className="risk-track" cx="65" cy="65" r="54" />
+              <circle className="risk-progress" cx="65" cy="65" r="54"
+                strokeDasharray={circumference} strokeDashoffset={riskOffset} />
+            </svg>
+            <div><strong>{riskPercent}%</strong><span>Average risk</span></div>
+          </div>
+          <div className="severity-distribution">
+            <h4>Vulnerability severity</h4>
+            {['CRITICAL', 'HIGH', 'MEDIUM', 'LOW'].map((severity) => (
+              <div className="severity-bar-row" key={severity}>
+                <span>{severity}</span>
+                <div className="severity-bar-track">
+                  <i className={`severity-bar ${severity.toLowerCase()}`}
+                    style={{ width: `${totalSeverities ? (severityCounts[severity] / totalSeverities) * 100 : 0}%` }} />
+                </div>
+                <b>{severityCounts[severity]}</b>
+              </div>
+            ))}
+          </div>
+          <div className="weight-chart">
+            <h4>Formula weights</h4>
+            {[
+              ['Advisory', 30], ['Reachability', 25], ['Semantic', 15],
+              ['Dependency', 10], ['Source/runtime', 10], ['Fix', 10]
+            ].map(([label, weight]) => (
+              <div className="weight-row" key={label}>
+                <span>{label}</span><i style={{ width: `${weight * 3}%` }} /><b>{weight}%</b>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+      <section className="panel vulnerabilities-panel">
+        <div className="pipeline-home-toolbar">
+          <h3>Vulnerabilities</h3>
+          <select aria-label="Filter vulnerability severity" value={severityFilter} onChange={(event) => setSeverityFilter(event.target.value)}>
+            <option value="ALL">All severities</option>
+            <option value="CRITICAL">Critical</option>
+            <option value="HIGH">High</option>
+            <option value="MEDIUM">Medium</option>
+            <option value="LOW">Low</option>
+          </select>
+        </div>
+        <div className="pipeline-table-panel">
+          <table className="pipeline-table vulnerability-table">
+            <thead><tr><th>Vulnerability</th><th>Severity</th><th>Dependency</th><th>Risk</th><th>Status</th><th>Remediation</th></tr></thead>
+            <tbody>
+              {findings.filter((finding) => severityFilter === 'ALL' || finding.severity === severityFilter).map((finding, index) => (
+                <tr key={`${finding.cve}-${index}`}>
+                  <td>{finding.cve}</td>
+                  <td><span className={`status ${finding.severity?.toLowerCase()}`}>{finding.severity}</span></td>
+                  <td>{finding.dependency}</td>
+                  <td>{finding.risk ? `${finding.risk.level} (${finding.risk.finalRisk})` : '—'}</td>
+                  <td>{finding.analysisStatus}</td>
+                  <td>{finding.recommendation}</td>
+                </tr>
+              ))}
+              {!findings.filter((finding) => severityFilter === 'ALL' || finding.severity === severityFilter).length && (
+                <tr><td colSpan="6" className="empty-table">No vulnerabilities match this filter.</td></tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+      </section>
     </section>
   )
 }
@@ -373,7 +549,7 @@ function JobDetail({ pipelineId, stageName }) {
       <section className="panel pipeline-summary">
         <div><span>Job ID</span><strong>{stage.jobId || jobId(pipeline.pipelineId, stage.name)}</strong></div>
         <div><span>Job name</span><strong>{stage.name}</strong></div>
-        <div><span>Status</span><strong className={`status ${stage.status.toLowerCase()}`}>{stage.status}</strong></div>
+        <div><span>Status</span><strong className={`status ${stage.status.toLowerCase().replace('_', '-')}`}>{stage.status.replace('_', ' ')}</strong></div>
         <div><span>Started</span><strong>{formatDate(stage.startedAt)}</strong></div>
         <div><span>Finished</span><strong>{formatDate(stage.finishedAt)}</strong></div>
       </section>
